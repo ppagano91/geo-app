@@ -1,4 +1,4 @@
-import { type ProjectState } from "../types/project";
+import { type ProjectState } from "../types/geometry";
 
 export function downloadProject(
   state: ProjectState,
@@ -17,14 +17,11 @@ export function downloadProject(
 export function parseProject(text: string): ProjectState | null {
   try {
     const data = JSON.parse(text) as ProjectState;
-    if (
-      !data ||
-      typeof data.version !== "number" ||
-      !Array.isArray(data.models) ||
-      !Array.isArray(data.points) ||
-      !Array.isArray(data.lines) ||
-      !Array.isArray(data.volumes)
-    ) {
+    const selectedIdValid =
+      typeof data.selectedId === "string" ||
+      data.selectedId === null ||
+      typeof data.selectedId === "undefined";
+    if (!data || !Array.isArray(data.geometries) || !selectedIdValid) {
       return null;
     }
     return data;

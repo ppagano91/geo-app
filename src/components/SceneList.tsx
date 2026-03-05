@@ -1,46 +1,39 @@
+import { deleteGeometry } from "../scene/entityManager";
 import { useProjectStore } from "../store/projectStore";
-import { type SceneObjectType } from "../types/project";
+import type { GeometryBase } from "../types/geometry";
 
 type ItemProps = {
-  id: string;
   name: string;
-  type: SceneObjectType;
+  kind: GeometryBase["kind"];
+  selected: boolean;
+  onSelect: () => void;
+  onDelete: () => void;
 };
 
-function SceneItem({ id, name, type }: ItemProps) {
-  const selected = useProjectStore((state) => state.selected);
-  const selectObject = useProjectStore((state) => state.selectObject);
-  const removeModel = useProjectStore((state) => state.removeModel);
-  const removePoint = useProjectStore((state) => state.removePoint);
-  const removeLine = useProjectStore((state) => state.removeLine);
-  const removeVolume = useProjectStore((state) => state.removeVolume);
-
-  const isSelected = selected?.id === id && selected?.type === type;
-  const handleSelect = () => selectObject({ id, type });
-  const handleDelete = () => {
-    if (type === "model") removeModel(id);
-    if (type === "point") removePoint(id);
-    if (type === "line") removeLine(id);
-    if (type === "volume") removeVolume(id);
-  };
-
+function SceneItem({ name, kind, selected, onSelect, onDelete }: ItemProps) {
   return (
-    <div className={`scene-item ${isSelected ? "selected" : ""}`}>
-      <button className="link" onClick={handleSelect}>
-        {name}
+    <div className={`scene-item ${selected ? "selected" : ""}`}>
+      <button className="link" onClick={onSelect}>
+        {name} <span className="tag">{kind}</span>
       </button>
-      <button className="danger" onClick={handleDelete}>
+      <button className="danger" onClick={onDelete}>
         Delete
       </button>
     </div>
   );
 }
 
+function getDisplayName(geometry: GeometryBase) {
+  if (geometry.name) return geometry.name;
+  return geometry.id.slice(0, 6);
+}
+
 export default function SceneList() {
   const models = useProjectStore((state) => state.models);
-  const points = useProjectStore((state) => state.points);
-  const lines = useProjectStore((state) => state.lines);
-  const volumes = useProjectStore((state) => state.volumes);
+  const geometries = useProjectStore((state) => state.geometries);
+  const selectedId = useProjectStore((state) => state.selectedId);
+  const selectId = useProjectStore((state) => state.selectId);
+  const removeModel = useProjectStore((state) => state.removeModel);
 
   return (
     <div className="panel-section">
@@ -49,60 +42,39 @@ export default function SceneList() {
         <div className="group-title">Models</div>
         {models.length ? (
           models.map((model) => (
-            <SceneItem
+            <div
               key={model.id}
-              id={model.id}
-              name={model.name}
-              type="model"
-            />
+              className={`scene-item ${
+                selectedId === model.id ? "selected" : ""
+              }`}
+            >
+              <button className="link" onClick={() => selectId(model.id)}>
+                {model.name}
+              </button>
+              <button className="danger" onClick={() => removeModel(model.id)}>
+                Delete
+              </button>
+            </div>
           ))
         ) : (
           <div className="empty">No models yet.</div>
         )}
       </div>
       <div className="scene-group">
-        <div className="group-title">Points</div>
-        {points.length ? (
-          points.map((point) => (
+        <div className="group-title">Geometries</div>
+        {geometries.length ? (
+          geometries.map((geometry) => (
             <SceneItem
-              key={point.id}
-              id={point.id}
-              name={point.name}
-              type="point"
+              key={geometry.id}
+              name={getDisplayName(geometry)}
+              kind={geometry.kind}
+              selected={selectedId === geometry.id}
+              onSelect={() => selectId(geometry.id)}
+              onDelete={() => deleteGeometry(geometry.id)}
             />
           ))
         ) : (
-          <div className="empty">No points yet.</div>
-        )}
-      </div>
-      <div className="scene-group">
-        <div className="group-title">Lines</div>
-        {lines.length ? (
-          lines.map((line) => (
-            <SceneItem
-              key={line.id}
-              id={line.id}
-              name={line.name}
-              type="line"
-            />
-          ))
-        ) : (
-          <div className="empty">No lines yet.</div>
-        )}
-      </div>
-      <div className="scene-group">
-        <div className="group-title">Volumes</div>
-        {volumes.length ? (
-          volumes.map((volume) => (
-            <SceneItem
-              key={volume.id}
-              id={volume.id}
-              name={volume.name}
-              type="volume"
-            />
-          ))
-        ) : (
-          <div className="empty">No volumes yet.</div>
+          <div className="empty">No geometries yet.</div>
         )}
       </div>
     </div>

@@ -1,68 +1,55 @@
 import { create } from "zustand";
-import {
-  type DrawMode,
-  type DrawnLine,
-  type DrawnPoint,
-  type DrawnVolume,
-  type Model3D,
-  type ProjectState,
-  type SceneObjectType,
-} from "../types/project";
-import { createId } from "../utils/id";
 
-type SelectedObject = {
-  id: string;
-  type: SceneObjectType;
-} | null;
+import type {
+  DrawMode,
+  GeometryBase,
+  GeometryKind,
+  ProjectState,
+} from "../types/geometry";
+import type { Model3D } from "../types/project";
+import { createId } from "../utils/id";
 
 type ProjectStore = {
   viewerReady: boolean;
   models: Model3D[];
-  points: DrawnPoint[];
-  lines: DrawnLine[];
-  volumes: DrawnVolume[];
-  selected: SelectedObject;
+  geometries: GeometryBase[];
+  selectedId: string | null;
   drawMode: DrawMode;
-  volumeHeight: number;
+  polygonExtrudedHeight: number | null;
   setViewerReady: (ready: boolean) => void;
   setDrawMode: (mode: DrawMode) => void;
-  setVolumeHeight: (height: number) => void;
-  selectObject: (selected: SelectedObject) => void;
+  setPolygonExtrudedHeight: (height: number | null) => void;
+  selectId: (id: string | null) => void;
   addModel: (model: Model3D) => void;
   updateModel: (id: string, updates: Partial<Model3D>) => void;
   removeModel: (id: string) => void;
-  addPoint: (position: DrawnPoint["position"]) => void;
-  updatePoint: (id: string, updates: Partial<DrawnPoint>) => void;
-  removePoint: (id: string) => void;
-  addLine: (positions: DrawnLine["positions"]) => void;
-  updateLine: (id: string, updates: Partial<DrawnLine>) => void;
-  removeLine: (id: string) => void;
-  addVolume: (positions: DrawnVolume["positions"], height: number) => void;
-  updateVolume: (id: string, updates: Partial<DrawnVolume>) => void;
-  removeVolume: (id: string) => void;
+  addGeometry: (
+    kind: GeometryKind,
+    positionsDegrees: GeometryBase["positionsDegrees"],
+    style?: GeometryBase["style"],
+  ) => void;
+  updateGeometry: (id: string, updates: Partial<GeometryBase>) => void;
+  deleteGeometry: (id: string) => void;
+  clearGeometries: () => void;
   getProjectState: () => ProjectState;
   replaceProject: (project: ProjectState) => void;
   clearSelectionIfMissing: () => void;
 };
 
-const DEFAULT_VOLUME_HEIGHT = 20;
-
 export const useProjectStore = create<ProjectStore>((set, get) => ({
   viewerReady: false,
   models: [],
-  points: [],
-  lines: [],
-  volumes: [],
-  selected: null,
+  geometries: [],
+  selectedId: null,
   drawMode: "none",
-  volumeHeight: DEFAULT_VOLUME_HEIGHT,
+  polygonExtrudedHeight: null,
   setViewerReady: (ready) => set({ viewerReady: ready }),
   setDrawMode: (mode) => set({ drawMode: mode }),
-  setVolumeHeight: (height) =>
+  setPolygonExtrudedHeight: (height) =>
     set({
-      volumeHeight: Number.isFinite(height) ? height : DEFAULT_VOLUME_HEIGHT,
+      polygonExtrudedHeight: Number.isFinite(height) ? height : null,
     }),
-  selectObject: (selected) => set({ selected }),
+  selectId: (id) => set({ selectedId: id }),
   addModel: (model) => set((state) => ({ models: [...state.models, model] })),
   updateModel: (id, updates) =>
     set((state) => ({
@@ -73,117 +60,60 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   removeModel: (id) =>
     set((state) => ({
       models: state.models.filter((model) => model.id !== id),
-      selected:
-        state.selected?.id === id && state.selected?.type === "model"
-          ? null
-          : state.selected,
+      selectedId: state.selectedId === id ? null : state.selectedId,
     })),
-  addPoint: (position) =>
+  addGeometry: (kind, positionsDegrees, style) =>
+    set((state) => {
+      const nextIndex =
+        state.geometries.filter((item) => item.kind === kind).length + 1;
+      const name = `${kind[0].toUpperCase()}${kind.slice(1)} ${nextIndex}`;
+      const geometry: GeometryBase = {
+        id: createId(kind),
+        kind,
+        name,
+        createdAt: Date.now(),
+        positionsDegrees,
+        style,
+      };
+      return { geometries: [...state.geometries, geometry] };
+    }),
+  updateGeometry: (id, updates) =>
     set((state) => ({
-      points: [
-        ...state.points,
-        {
-          id: createId("point"),
-          name: `Point ${state.points.length + 1}`,
-          position,
-        },
-      ],
-    })),
-  updatePoint: (id, updates) =>
-    set((state) => ({
-      points: state.points.map((point) =>
-        point.id === id ? { ...point, ...updates } : point,
+      geometries: state.geometries.map((geometry) =>
+        geometry.id === id ? { ...geometry, ...updates } : geometry,
       ),
     })),
-  removePoint: (id) =>
+  deleteGeometry: (id) =>
     set((state) => ({
-      points: state.points.filter((point) => point.id !== id),
-      selected:
-        state.selected?.id === id && state.selected?.type === "point"
-          ? null
-          : state.selected,
+      geometries: state.geometries.filter((geometry) => geometry.id !== id),
+      selectedId: state.selectedId === id ? null : state.selectedId,
     })),
-  addLine: (positions) =>
-    set((state) => ({
-      lines: [
-        ...state.lines,
-        {
-          id: createId("line"),
-          name: `Line ${state.lines.length + 1}`,
-          positions,
-          width: 3,
-        },
-      ],
-    })),
-  updateLine: (id, updates) =>
-    set((state) => ({
-      lines: state.lines.map((line) =>
-        line.id === id ? { ...line, ...updates } : line,
-      ),
-    })),
-  removeLine: (id) =>
-    set((state) => ({
-      lines: state.lines.filter((line) => line.id !== id),
-      selected:
-        state.selected?.id === id && state.selected?.type === "line"
-          ? null
-          : state.selected,
-    })),
-  addVolume: (positions, height) =>
-    set((state) => ({
-      volumes: [
-        ...state.volumes,
-        {
-          id: createId("volume"),
-          name: `Volume ${state.volumes.length + 1}`,
-          positions,
-          height,
-        },
-      ],
-    })),
-  updateVolume: (id, updates) =>
-    set((state) => ({
-      volumes: state.volumes.map((volume) =>
-        volume.id === id ? { ...volume, ...updates } : volume,
-      ),
-    })),
-  removeVolume: (id) =>
-    set((state) => ({
-      volumes: state.volumes.filter((volume) => volume.id !== id),
-      selected:
-        state.selected?.id === id && state.selected?.type === "volume"
-          ? null
-          : state.selected,
-    })),
+  clearGeometries: () => set({ geometries: [], selectedId: null }),
   getProjectState: () => ({
-    version: 1,
-    models: get().models,
-    points: get().points,
-    lines: get().lines,
-    volumes: get().volumes,
+    geometries: get().geometries,
+    selectedId: get().selectedId,
   }),
   replaceProject: (project) =>
-    set({
-      models: project.models ?? [],
-      points: project.points ?? [],
-      lines: project.lines ?? [],
-      volumes: project.volumes ?? [],
-      selected: null,
-      drawMode: "none",
+    set(() => {
+      const geometries = project.geometries ?? [];
+      const geometryIds = new Set(geometries.map((item) => item.id));
+      const selectedId =
+        project.selectedId && geometryIds.has(project.selectedId)
+          ? project.selectedId
+          : null;
+      return {
+        geometries,
+        selectedId,
+        drawMode: "none",
+      };
     }),
   clearSelectionIfMissing: () =>
     set((state) => {
-      const selected = state.selected;
-      if (!selected) return state;
+      const selectedId = state.selectedId;
+      if (!selectedId) return state;
       const exists =
-        (selected.type === "model" &&
-          state.models.some((item) => item.id === selected.id)) ||
-        (selected.type === "point" &&
-          state.points.some((item) => item.id === selected.id)) ||
-        (selected.type === "line" &&
-          state.lines.some((item) => item.id === selected.id)) ||
-        (selected.type === "volume" &&
-          state.volumes.some((item) => item.id === selected.id));
-      return exists ? state : { ...state, selected: null };
+        state.models.some((item) => item.id === selectedId) ||
+        state.geometries.some((item) => item.id === selectedId);
+      return exists ? state : { ...state, selectedId: null };
     }),
 }));

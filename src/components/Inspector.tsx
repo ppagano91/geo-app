@@ -1,5 +1,5 @@
 import { useProjectStore } from "../store/projectStore";
-import { type GeoPosition } from "../types/project";
+import type { GeometryBase, PositionDegrees } from "../types/geometry";
 
 function toNumber(value: string, fallback: number) {
   const parsed = Number(value);
@@ -10,8 +10,8 @@ function PositionEditor({
   position,
   onChange,
 }: {
-  position: GeoPosition;
-  onChange: (next: GeoPosition) => void;
+  position: PositionDegrees;
+  onChange: (next: PositionDegrees) => void;
 }) {
   return (
     <div className="field-grid">
@@ -59,17 +59,13 @@ function PositionEditor({
 }
 
 export default function Inspector() {
-  const selected = useProjectStore((state) => state.selected);
+  const selectedId = useProjectStore((state) => state.selectedId);
   const models = useProjectStore((state) => state.models);
-  const points = useProjectStore((state) => state.points);
-  const lines = useProjectStore((state) => state.lines);
-  const volumes = useProjectStore((state) => state.volumes);
+  const geometries = useProjectStore((state) => state.geometries);
   const updateModel = useProjectStore((state) => state.updateModel);
-  const updatePoint = useProjectStore((state) => state.updatePoint);
-  const updateLine = useProjectStore((state) => state.updateLine);
-  const updateVolume = useProjectStore((state) => state.updateVolume);
+  const updateGeometry = useProjectStore((state) => state.updateGeometry);
 
-  if (!selected) {
+  if (!selectedId) {
     return (
       <div className="panel-section">
         <h3>Inspector</h3>
@@ -78,9 +74,8 @@ export default function Inspector() {
     );
   }
 
-  if (selected.type === "model") {
-    const model = models.find((item) => item.id === selected.id);
-    if (!model) return null;
+  const model = models.find((item) => item.id === selectedId);
+  if (model) {
     return (
       <div className="panel-section">
         <h3>Model</h3>
@@ -164,123 +159,71 @@ export default function Inspector() {
     );
   }
 
-  if (selected.type === "point") {
-    const point = points.find((item) => item.id === selected.id);
-    if (!point) return null;
-    return (
-      <div className="panel-section">
-        <h3>Point</h3>
-        <label className="field">
-          Name
-          <input
-            type="text"
-            value={point.name}
-            onChange={(event) =>
-              updatePoint(point.id, { name: event.target.value })
-            }
-          />
-        </label>
-        <PositionEditor
-          position={point.position}
-          onChange={(position) => updatePoint(point.id, { position })}
+  const geometry = geometries.find((item) => item.id === selectedId);
+  if (!geometry) return null;
+
+  const handleUpdate = (updates: Partial<GeometryBase>) =>
+    updateGeometry(geometry.id, updates);
+
+  return (
+    <div className="panel-section">
+      <h3>{geometry.kind[0].toUpperCase() + geometry.kind.slice(1)}</h3>
+      <label className="field">
+        Name
+        <input
+          type="text"
+          value={geometry.name ?? ""}
+          onChange={(event) => handleUpdate({ name: event.target.value })}
         />
-      </div>
-    );
-  }
-
-  if (selected.type === "line") {
-    const line = lines.find((item) => item.id === selected.id);
-    if (!line) return null;
-    return (
-      <div className="panel-section">
-        <h3>Line</h3>
+      </label>
+      {geometry.kind === "polygon" && (
         <label className="field">
-          Name
-          <input
-            type="text"
-            value={line.name}
-            onChange={(event) =>
-              updateLine(line.id, { name: event.target.value })
-            }
-          />
-        </label>
-        <label className="field">
-          Width
+          Extruded height
           <input
             type="number"
-            value={line.width}
-            onChange={(event) =>
-              updateLine(line.id, {
-                width: toNumber(event.target.value, line.width),
-              })
-            }
+            value={geometry.style?.extrudedHeight ?? ""}
+            onChange={(event) => {
+              const value = event.target.value;
+              handleUpdate({
+                style: {
+                  ...geometry.style,
+                  extrudedHeight: value === "" ? undefined : Number(value),
+                },
+              });
+            }}
           />
         </label>
-        <div className="position-list">
-          {line.positions.map((position, index) => (
-            <div key={`${line.id}-${index}`} className="position-item">
-              <div className="position-title">Vertex {index + 1}</div>
-              <PositionEditor
-                position={position}
-                onChange={(next) => {
-                  const nextPositions = [...line.positions];
-                  nextPositions[index] = next;
-                  updateLine(line.id, { positions: nextPositions });
-                }}
-              />
-            </div>
-          ))}
-        </div>
+      )}
+      <label className="field">
+        Clamp to ground
+        <input
+          type="checkbox"
+          checked={Boolean(geometry.style?.clampToGround)}
+          onChange={(event) =>
+            handleUpdate({
+              style: {
+                ...geometry.style,
+                clampToGround: event.target.checked,
+              },
+            })
+          }
+        />
+      </label>
+      <div className="position-list">
+        {geometry.positionsDegrees.map((position, index) => (
+          <div key={`${geometry.id}-${index}`} className="position-item">
+            <div className="position-title">Vertex {index + 1}</div>
+            <PositionEditor
+              position={position}
+              onChange={(next) => {
+                const nextPositions = [...geometry.positionsDegrees];
+                nextPositions[index] = next;
+                handleUpdate({ positionsDegrees: nextPositions });
+              }}
+            />
+          </div>
+        ))}
       </div>
-    );
-  }
-
-  if (selected.type === "volume") {
-    const volume = volumes.find((item) => item.id === selected.id);
-    if (!volume) return null;
-    return (
-      <div className="panel-section">
-        <h3>Volume</h3>
-        <label className="field">
-          Name
-          <input
-            type="text"
-            value={volume.name}
-            onChange={(event) =>
-              updateVolume(volume.id, { name: event.target.value })
-            }
-          />
-        </label>
-        <label className="field">
-          Height
-          <input
-            type="number"
-            value={volume.height}
-            onChange={(event) =>
-              updateVolume(volume.id, {
-                height: toNumber(event.target.value, volume.height),
-              })
-            }
-          />
-        </label>
-        <div className="position-list">
-          {volume.positions.map((position, index) => (
-            <div key={`${volume.id}-${index}`} className="position-item">
-              <div className="position-title">Vertex {index + 1}</div>
-              <PositionEditor
-                position={position}
-                onChange={(next) => {
-                  const nextPositions = [...volume.positions];
-                  nextPositions[index] = next;
-                  updateVolume(volume.id, { positions: nextPositions });
-                }}
-              />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
-  return null;
+    </div>
+  );
 }

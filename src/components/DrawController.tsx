@@ -1,42 +1,58 @@
-import { useEffect } from 'react'
+import { useEffect } from "react";
+
+import { destroyDrawHandlers, setupDrawHandlers } from "../scene/drawManager";
 import {
-  destroyDrawHandlers,
-  setActiveDrawMode,
-  setupDrawHandlers,
-} from '../scene/drawManager'
-import { getViewer } from '../scene/viewer'
-import { useProjectStore } from '../store/projectStore'
+  destroySelectionHandlers,
+  setupSelectionHandlers,
+} from "../scene/entityManager";
+import { getViewer } from "../scene/viewer";
+import { useProjectStore } from "../store/projectStore";
 
 export default function DrawController() {
-  const viewerReady = useProjectStore((state) => state.viewerReady)
-  const drawMode = useProjectStore((state) => state.drawMode)
-  const volumeHeight = useProjectStore((state) => state.volumeHeight)
-  const addPoint = useProjectStore((state) => state.addPoint)
-  const addLine = useProjectStore((state) => state.addLine)
-  const addVolume = useProjectStore((state) => state.addVolume)
-  const setDrawMode = useProjectStore((state) => state.setDrawMode)
+  const viewerReady = useProjectStore((state) => state.viewerReady);
+  const drawMode = useProjectStore((state) => state.drawMode);
+  const polygonExtrudedHeight = useProjectStore(
+    (state) => state.polygonExtrudedHeight,
+  );
+  const addGeometry = useProjectStore((state) => state.addGeometry);
+  const setDrawMode = useProjectStore((state) => state.setDrawMode);
 
   useEffect(() => {
-    if (!viewerReady) return
-    const viewer = getViewer()
-    if (!viewer) return
+    if (!viewerReady) return;
+    const viewer = getViewer();
+    if (!viewer) return;
 
-    setupDrawHandlers(viewer, {
-      onPoint: (position) => addPoint(position),
-      onLine: (positions) => addLine(positions),
-      onVolume: (positions, height) => addVolume(positions, height),
-      onFinish: () => setDrawMode('none'),
-    })
+    setupSelectionHandlers(viewer);
+    return () => {
+      destroySelectionHandlers();
+    };
+  }, [viewerReady]);
+
+  useEffect(() => {
+    if (!viewerReady) return;
+    const viewer = getViewer();
+    if (!viewer) return;
+
+    if (drawMode === "none") {
+      destroyDrawHandlers();
+      return;
+    }
+
+    setupDrawHandlers(
+      viewer,
+      drawMode,
+      {
+        onGeometry: (kind, positionsDegrees, style) =>
+          addGeometry(kind, positionsDegrees, style),
+        onFinish: () => setDrawMode("none"),
+      },
+      polygonExtrudedHeight,
+    );
 
     return () => {
-      destroyDrawHandlers()
-    }
-  }, [viewerReady, addPoint, addLine, addVolume, setDrawMode])
+      destroyDrawHandlers();
+    };
+  }, [viewerReady, drawMode, polygonExtrudedHeight, addGeometry, setDrawMode]);
 
-  useEffect(() => {
-    if (!viewerReady) return
-    setActiveDrawMode(drawMode, volumeHeight)
-  }, [viewerReady, drawMode, volumeHeight])
-
-  return null
+  return null;
 }

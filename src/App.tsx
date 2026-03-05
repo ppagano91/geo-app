@@ -18,7 +18,8 @@ function App() {
         <div className="panel">
           <h2>GeoApp MVP</h2>
           <p className="subtitle">
-            Double click to finish lines/volumes. Use negative heights for subsurface.
+            Double click or Finish to complete lines/polygons. Use negative heights
+            for subsurface.
           </p>
           <Toolbar />
           <SceneList />

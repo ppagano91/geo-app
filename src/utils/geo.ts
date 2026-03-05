@@ -1,7 +1,7 @@
 import * as Cesium from "cesium";
-import type { GeoPosition } from "../types/project";
+import type { PositionDegrees } from "../types/geometry";
 
-export function cartesianToGeo(cartesian: Cesium.Cartesian3): GeoPosition {
+export function cartesianToGeo(cartesian: Cesium.Cartesian3): PositionDegrees {
   const cartographic = Cesium.Cartographic.fromCartesian(cartesian);
   return {
     lon: Cesium.Math.toDegrees(cartographic.longitude),
@@ -10,7 +10,7 @@ export function cartesianToGeo(cartesian: Cesium.Cartesian3): GeoPosition {
   };
 }
 
-export function geoToCartesian(position: GeoPosition): Cesium.Cartesian3 {
+export function geoToCartesian(position: PositionDegrees): Cesium.Cartesian3 {
   return Cesium.Cartesian3.fromDegrees(
     position.lon,
     position.lat,
