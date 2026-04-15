@@ -1,4 +1,5 @@
 import type { Layer } from "../../types/layers";
+import Toggle from "../ui/Toggle";
 
 type LayerEditModalProps = {
   layer: Layer | null;
@@ -24,7 +25,9 @@ export default function LayerEditModal({
       >
         <div className="layer-modal-header">
           <h3>Editar capa</h3>
-          <button onClick={onClose}>Cerrar</button>
+          <button type="button" className="icon-button" onClick={onClose}>
+            Cerrar
+          </button>
         </div>
         <label className="field">
           Nombre
@@ -69,14 +72,14 @@ export default function LayerEditModal({
             />
           </label>
           <label>
-            Visibilidad
-            <input
-              type="checkbox"
-              checked={layer.visible}
-              onChange={(event) =>
-                onUpdate(layer.id, { visible: event.target.checked })
-              }
-            />
+            Visible
+            <div className="modal-toggle-row">
+              <Toggle
+                checked={layer.visible}
+                onChange={(visible) => onUpdate(layer.id, { visible })}
+                label={`Visibilidad de ${layer.name}`}
+              />
+            </div>
           </label>
         </div>
       </div>

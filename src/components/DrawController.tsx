@@ -1,6 +1,10 @@
 import { useEffect } from "react";
 
-import { destroyDrawHandlers, setupDrawHandlers } from "../scene/drawManager";
+import {
+  destroyDrawHandlers,
+  setupDrawHandlers,
+  updateDrawOptions,
+} from "../scene/drawManager";
 import {
   destroySelectionHandlers,
   setupSelectionHandlers,
@@ -23,6 +27,24 @@ export default function DrawController() {
   const snapEnabled = useUiStore((state) => state.snapEnabled);
   const snapThresholdPx = useUiStore((state) => state.snapThresholdPx);
   const snapScope = useUiStore((state) => state.snapScope);
+
+  useEffect(() => {
+    updateDrawOptions({
+      snapEnabled,
+      snapThresholdPx,
+      snapScope,
+      geometries,
+      layers,
+      activeLayerId,
+    });
+  }, [
+    snapEnabled,
+    snapThresholdPx,
+    snapScope,
+    geometries,
+    layers,
+    activeLayerId,
+  ]);
 
   useEffect(() => {
     if (!viewerReady) return;
@@ -54,14 +76,6 @@ export default function DrawController() {
         onFinish: () => setDrawMode("none"),
       },
       polygonExtrudedHeight,
-      {
-        snapEnabled,
-        snapThresholdPx,
-        snapScope,
-        geometries,
-        layers,
-        activeLayerId,
-      },
     );
 
     return () => {
@@ -76,9 +90,6 @@ export default function DrawController() {
     snapEnabled,
     snapThresholdPx,
     snapScope,
-    geometries,
-    layers,
-    activeLayerId,
   ]);
 
   return null;

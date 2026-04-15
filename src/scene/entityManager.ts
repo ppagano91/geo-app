@@ -256,7 +256,12 @@ export function setupSelectionHandlers(viewer: Cesium.Viewer) {
       }
       const entity = picked.id as Cesium.Entity;
       const entityId = typeof entity.id === "string" ? entity.id : null;
-      if (entityId && geometryEntities.has(entityId)) {
+      const state = useProjectStore.getState();
+      if (
+        entityId &&
+        (geometryEntities.has(entityId) ||
+          state.models.some((item) => item.id === entityId))
+      ) {
         selectId(entityId);
       } else {
         selectId(null);

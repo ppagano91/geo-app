@@ -1,4 +1,5 @@
 import type { Layer } from "./layers";
+import type { Model3D } from "./project";
 
 export type GeometryKind = "point" | "line" | "polygon";
 
@@ -30,6 +31,7 @@ export type GeometryBase = {
 
 export type ProjectState = {
   geometries: GeometryBase[];
+  models: Model3D[];
   selectedId: string | null;
   layers: Layer[];
   activeLayerId: string | null;

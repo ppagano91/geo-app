@@ -45,6 +45,7 @@ export default function Toolbar() {
       id: createId("model"),
       name: cleanName,
       uri: `/models/${cleanName}`,
+      visible: true,
       position: { lon, lat, height },
       rotation: { heading: 0, pitch: 0, roll: 0 },
       scale: 1,

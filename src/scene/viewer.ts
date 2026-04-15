@@ -1,20 +1,24 @@
-import { Viewer, Terrain, Ion, Cartesian3, ScreenSpaceEventType } from "cesium";
+import { Viewer, Ion, Cartesian3, ScreenSpaceEventType } from "cesium";
 
 import "cesium/Build/Cesium/Widgets/widgets.css";
+import {
+  createImageryProviderViewModels,
+  createTerrainProviderViewModels,
+} from "./basemapManager";
 
 let viewer: Viewer | null = null;
 
 export function createViewer(container: HTMLDivElement): Viewer {
   if (viewer) return viewer;
 
-  // Token de Cesium Ion
   Ion.defaultAccessToken = import.meta.env.VITE_CESIUM_TOKEN ?? "";
+  const imageryProviderViewModels = createImageryProviderViewModels();
+  const terrainProviderViewModels = createTerrainProviderViewModels();
 
   viewer = new Viewer(container, {
-    terrain: Terrain.fromWorldTerrain(),
     timeline: false,
     animation: false,
-    baseLayerPicker: false,
+    baseLayerPicker: true,
     sceneModePicker: false,
     navigationHelpButton: true,
     homeButton: true,
@@ -22,20 +26,19 @@ export function createViewer(container: HTMLDivElement): Viewer {
     infoBox: false,
     selectionIndicator: false,
     shouldAnimate: true,
+    imageryProviderViewModels,
+    terrainProviderViewModels,
+    selectedImageryProviderViewModel: imageryProviderViewModels[0],
+    selectedTerrainProviderViewModel: terrainProviderViewModels[1],
   });
 
-  // Permitir objetos debajo del terreno
   viewer.scene.globe.depthTestAgainstTerrain = false;
-
-  // Evitar colisión automática cámara-terreno
   viewer.scene.screenSpaceCameraController.enableCollisionDetection = false;
 
-  // Remover doble click zoom
   viewer.cesiumWidget.screenSpaceEventHandler.removeInputAction(
     ScreenSpaceEventType.LEFT_DOUBLE_CLICK,
   );
 
-  // Vista inicial Buenos Aires
   viewer.camera.setView({
     destination: Cartesian3.fromDegrees(-58.3816, -34.6037, 3000),
   });

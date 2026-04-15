@@ -50,7 +50,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   layers: [
     {
       id: "layer-draw",
-      name: "Draw",
+      name: "Geometrias",
       type: "draw",
       visible: true,
       opacity: 1,
@@ -60,7 +60,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     },
     {
       id: "layer-models",
-      name: "Models",
+      name: "Modelos 3D",
       type: "models",
       visible: true,
       opacity: 1,
@@ -80,7 +80,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       polygonExtrudedHeight: Number.isFinite(height) ? height : null,
     }),
   selectId: (id) => set({ selectedId: id }),
-  addModel: (model) => set((state) => ({ models: [...state.models, model] })),
+  addModel: (model) =>
+    set((state) => ({
+      models: [...state.models, { ...model, visible: model.visible ?? true }],
+    })),
   updateModel: (id, updates) =>
     set((state) => ({
       models: state.models.map((model) =>
@@ -166,6 +169,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   clearGeometries: () => set({ geometries: [], selectedId: null }),
   getProjectState: () => ({
     geometries: get().geometries,
+    models: get().models,
     selectedId: get().selectedId,
     layers: get().layers,
     activeLayerId: get().activeLayerId,
@@ -176,7 +180,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
       const fallbackLayers: Layer[] = [
         {
           id: "layer-draw",
-          name: "Draw",
+          name: "Geometrias",
           type: "draw",
           visible: true,
           opacity: 1,
@@ -186,7 +190,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         },
         {
           id: "layer-models",
-          name: "Models",
+          name: "Modelos 3D",
           type: "models",
           visible: true,
           opacity: 1,
@@ -207,9 +211,15 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
           "layer-draw",
         visible: geometry.visible ?? true,
       }));
+      const models = (project.models ?? []).map((model) => ({
+        ...model,
+        visible: model.visible ?? true,
+      }));
       const geometryIds = new Set(geometries.map((item) => item.id));
+      const modelIds = new Set(models.map((item) => item.id));
       const selectedId =
-        project.selectedId && geometryIds.has(project.selectedId)
+        project.selectedId &&
+        (geometryIds.has(project.selectedId) || modelIds.has(project.selectedId))
           ? project.selectedId
           : null;
       const activeLayerId =
@@ -219,6 +229,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
           : layers.find((layer) => layer.type === "draw")?.id ?? null;
       return {
         geometries,
+        models,
         selectedId,
         layers,
         activeLayerId,

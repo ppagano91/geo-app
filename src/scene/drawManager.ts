@@ -19,6 +19,15 @@ type DrawCallbacks = {
   onFinish: () => void;
 };
 
+type DrawOptions = {
+  snapEnabled?: boolean;
+  snapThresholdPx?: number;
+  snapScope?: "layer" | "all";
+  geometries?: GeometryBase[];
+  layers?: Layer[];
+  activeLayerId?: string | null;
+};
+
 let handler: Cesium.ScreenSpaceEventHandler | null = null;
 let activeMode: DrawMode = "none";
 let activeExtrudedHeight: number | null = null;
@@ -196,30 +205,43 @@ function buildPreviewEntities(viewer: Cesium.Viewer) {
 function completeDrawing() {
   if (activeMode === "line") {
     if (fixedPositions.length < 2) return;
-    callbacks?.onGeometry("line", fixedPositions);
+    const positions = [...fixedPositions];
     resetDrawing();
     activeMode = "none";
     activeExtrudedHeight = null;
     destroyHandlerOnly();
+    callbacks?.onGeometry("line", positions);
     callbacks?.onFinish();
     return;
   }
 
   if (activeMode === "polygon") {
     if (fixedPositions.length < 3) return;
-    callbacks?.onGeometry(
-      "polygon",
-      fixedPositions,
+    const positions = [...fixedPositions];
+    const style =
       activeExtrudedHeight !== null
         ? { extrudedHeight: activeExtrudedHeight }
-        : undefined,
-    );
+        : undefined;
     resetDrawing();
     activeMode = "none";
     activeExtrudedHeight = null;
     destroyHandlerOnly();
+    callbacks?.onGeometry(
+      "polygon",
+      positions,
+      style,
+    );
     callbacks?.onFinish();
   }
+}
+
+export function updateDrawOptions(options?: DrawOptions) {
+  snapEnabled = Boolean(options?.snapEnabled);
+  snapThresholdPx = options?.snapThresholdPx ?? 12;
+  snapScope = options?.snapScope ?? "all";
+  snapGeometries = options?.geometries ?? [];
+  snapLayers = options?.layers ?? [];
+  activeLayerId = options?.activeLayerId ?? null;
 }
 
 export function setupDrawHandlers(
@@ -227,25 +249,13 @@ export function setupDrawHandlers(
   mode: DrawMode,
   drawCallbacks: DrawCallbacks,
   extrudedHeight: number | null,
-  options?: {
-    snapEnabled?: boolean;
-    snapThresholdPx?: number;
-    snapScope?: "layer" | "all";
-    geometries?: GeometryBase[];
-    layers?: Layer[];
-    activeLayerId?: string | null;
-  },
+  options?: DrawOptions,
 ) {
   destroyDrawHandlers();
   callbacks = drawCallbacks;
   activeMode = mode;
   activeExtrudedHeight = extrudedHeight;
-  snapEnabled = Boolean(options?.snapEnabled);
-  snapThresholdPx = options?.snapThresholdPx ?? 12;
-  snapScope = options?.snapScope ?? "all";
-  snapGeometries = options?.geometries ?? [];
-  snapLayers = options?.layers ?? [];
-  activeLayerId = options?.activeLayerId ?? null;
+  updateDrawOptions(options);
   if (activeMode === "none") return;
 
   handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
@@ -257,11 +267,12 @@ export function setupDrawHandlers(
       if (!position) return;
 
       if (activeMode === "point") {
-        callbacks?.onGeometry("point", [position]);
+        const positions = [position];
         resetDrawing();
         activeMode = "none";
         activeExtrudedHeight = null;
         destroyHandlerOnly();
+        callbacks?.onGeometry("point", positions);
         callbacks?.onFinish();
         return;
       }

@@ -1,9 +1,16 @@
+import type { ReactNode } from "react";
+import { LayersIcon, PrecisionIcon, ProjectIcon } from "../ui/Icons";
+
 export type SidebarTabId = "layers" | "precision" | "project";
 
-const TABS: Array<{ id: SidebarTabId; label: string }> = [
-  { id: "layers", label: "Capas" },
-  { id: "precision", label: "Precision" },
-  { id: "project", label: "Proyecto / Escena" },
+const TABS: Array<{
+  id: SidebarTabId;
+  label: string;
+  icon: ReactNode;
+}> = [
+  { id: "layers", label: "Capas", icon: <LayersIcon size={16} /> },
+  { id: "precision", label: "Precision", icon: <PrecisionIcon size={16} /> },
+  { id: "project", label: "Proyecto", icon: <ProjectIcon size={16} /> },
 ];
 
 type SidebarTabsProps = {
@@ -20,6 +27,7 @@ export default function SidebarTabs({ activeTab, onChange }: SidebarTabsProps) {
           className={`sidebar-tab ${activeTab === tab.id ? "active" : ""}`}
           onClick={() => onChange(tab.id)}
         >
+          <span className="sidebar-tab-icon">{tab.icon}</span>
           {tab.label}
         </button>
       ))}

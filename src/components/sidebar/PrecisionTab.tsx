@@ -2,6 +2,7 @@ import { applyNumericPoint } from "../../scene/drawManager";
 import { getViewer } from "../../scene/viewer";
 import { useProjectStore } from "../../store/projectStore";
 import { useUiStore } from "../../store/uiStore";
+import Toggle from "../ui/Toggle";
 
 export default function PrecisionTab() {
   const drawMode = useProjectStore((state) => state.drawMode);
@@ -29,17 +30,31 @@ export default function PrecisionTab() {
   return (
     <div className="tab-content">
       <div className="panel-section">
-        <h3>Precision</h3>
-        <div className="field-grid">
-          <label>
-            Snap
-            <input
-              type="checkbox"
-              checked={snapEnabled}
-              onChange={(event) => setSnapEnabled(event.target.checked)}
-            />
-          </label>
-          <label>
+        <div className="section-title-row">
+          <h3>Precision</h3>
+          <span className="section-badge">{drawMode === "none" ? "idle" : drawMode}</span>
+        </div>
+        <p className="section-copy">
+          Configura snap y entrada numerica con una disposicion mas clara para
+          dibujar con control fino.
+        </p>
+      </div>
+      <div className="panel-section settings-card">
+        <div className="setting-row">
+          <div>
+            <strong>Snap</strong>
+            <p className="setting-copy">
+              Ajusta el anclaje a vertices cercanos visibles.
+            </p>
+          </div>
+          <Toggle
+            checked={snapEnabled}
+            onChange={setSnapEnabled}
+            label="Activar snap"
+          />
+        </div>
+        <div className="field-grid precision-grid">
+          <label className="field">
             Threshold (px)
             <input
               type="number"
@@ -49,7 +64,7 @@ export default function PrecisionTab() {
               onChange={(event) => setSnapThresholdPx(Number(event.target.value))}
             />
           </label>
-          <label>
+          <label className="field">
             Scope
             <select
               value={snapScope}
@@ -57,21 +72,29 @@ export default function PrecisionTab() {
                 setSnapScope(event.target.value as typeof snapScope)
               }
             >
-              <option value="all">All layers</option>
-              <option value="layer">Active layer</option>
+              <option value="all">Todas las capas</option>
+              <option value="layer">Solo capa activa</option>
             </select>
           </label>
         </div>
-        <label className="field">
-          Numeric input
-          <input
-            type="checkbox"
+      </div>
+      <div className="panel-section settings-card">
+        <div className="setting-row">
+          <div>
+            <strong>Entrada numerica</strong>
+            <p className="setting-copy">
+              Agrega un vertice por distancia, rumbo y altura relativos al ultimo
+              punto fijo.
+            </p>
+          </div>
+          <Toggle
             checked={numericEnabled}
-            onChange={(event) => setNumericEnabled(event.target.checked)}
+            onChange={setNumericEnabled}
+            label="Activar entrada numerica"
           />
-        </label>
-        <div className="field-grid">
-          <label>
+        </div>
+        <div className="field-grid precision-grid">
+          <label className="field">
             Distance (m)
             <input
               type="number"
@@ -79,15 +102,15 @@ export default function PrecisionTab() {
               onChange={(event) => setNumericDistance(Number(event.target.value))}
             />
           </label>
-          <label>
-            Heading (deg, from north)
+          <label className="field">
+            Heading (deg)
             <input
               type="number"
               value={numericHeading}
               onChange={(event) => setNumericHeading(Number(event.target.value))}
             />
           </label>
-          <label>
+          <label className="field">
             Height (m)
             <input
               type="number"
@@ -97,10 +120,11 @@ export default function PrecisionTab() {
           </label>
         </div>
         <button
+          className="primary-button"
           disabled={!numericEnabled || drawMode === "none"}
           onClick={handleApply}
         >
-          Apply numeric point
+          Aplicar vertice numerico
         </button>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 
+import { LayersIcon } from "../ui/Icons";
 import { useProjectStore } from "../../store/projectStore";
-import { useUiStore } from "../../store/uiStore";
 import LayersTab from "./LayersTab";
 import PrecisionTab from "./PrecisionTab";
 import ProjectTab from "./ProjectTab";
@@ -16,38 +16,41 @@ export default function Sidebar() {
   const setPolygonExtrudedHeight = useProjectStore(
     (state) => state.setPolygonExtrudedHeight,
   );
-  const precisionPanelOpen = useUiStore((state) => state.precisionPanelOpen);
 
   return (
     <div className="panel">
       <div className="sidebar-header">
-        <h2>GeoApp MVP</h2>
-        <p className="subtitle">
-          Doble click para finalizar lineas/poligonos. Alturas negativas para
-          subsuelo.
-        </p>
+        <div className="sidebar-title-row">
+          <span className="sidebar-brand-icon">
+            <LayersIcon size={18} />
+          </span>
+          <div>
+            <h2>GeoApp</h2>
+            <p className="subtitle">
+              BaseLayerPicker nativo, herramientas GIS y capas organizadas.
+            </p>
+          </div>
+        </div>
+        <div className="sidebar-status">
+          <span className="status-pill">Modo: {drawMode === "none" ? "idle" : drawMode}</span>
+          <span className="status-pill">
+            Extrusion: {polygonExtrudedHeight === null ? "off" : `${polygonExtrudedHeight} m`}
+          </span>
+        </div>
       </div>
       <SidebarTabs activeTab={activeTab} onChange={setActiveTab} />
       <div className="sidebar-body">
         {activeTab === "layers" && <LayersTab />}
         {activeTab === "precision" && <PrecisionTab />}
         {activeTab === "project" && <ProjectTab />}
-        {precisionPanelOpen && activeTab !== "precision" ? (
-          <div className="panel-section compact">
-            <h3>Precision (quick)</h3>
-            <button onClick={() => setActiveTab("precision")}>
-              Abrir tab Precision
-            </button>
-          </div>
-        ) : null}
-        <div className="panel-section compact">
-          <h3>Dibujo</h3>
-          <div className="scene-item">
-            <span>Modo activo</span>
-            <strong>{drawMode}</strong>
-          </div>
+        <div className="panel-section compact status-card">
+          <h3>Dibujo activo</h3>
+          <p className="section-copy">
+            Doble click para cerrar lineas y poligonos. Las alturas negativas
+            siguen permitidas para trabajo en subsuelo.
+          </p>
           <label className="field">
-            Extrusion poligono (m)
+            Extrusion de poligono (m)
             <input
               type="number"
               value={polygonExtrudedHeight ?? ""}

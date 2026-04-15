@@ -22,12 +22,12 @@ export function syncModels(
   layer?: Layer,
 ) {
   const incomingIds = new Set(models.map((model) => model.id));
-  const visible = layer?.visible ?? true;
 
   for (const model of models) {
     const existing = modelEntities.get(model.id);
     const position = geoToCartesian(model.position);
     const orientation = buildOrientation(model);
+    const visible = (layer?.visible ?? true) && model.visible;
     if (!existing) {
       const entity = viewer.entities.add({
         id: model.id,
