@@ -21,7 +21,14 @@ export function parseProject(text: string): ProjectState | null {
       typeof data.selectedId === "string" ||
       data.selectedId === null ||
       typeof data.selectedId === "undefined";
-    if (!data || !Array.isArray(data.geometries) || !selectedIdValid) {
+    const layersValid =
+      typeof data.layers === "undefined" || Array.isArray(data.layers);
+    if (
+      !data ||
+      !Array.isArray(data.geometries) ||
+      !selectedIdValid ||
+      !layersValid
+    ) {
       return null;
     }
     return data;

@@ -9,6 +9,7 @@ export default function SceneSync() {
   const viewerReady = useProjectStore((state) => state.viewerReady);
   const models = useProjectStore((state) => state.models);
   const geometries = useProjectStore((state) => state.geometries);
+  const layers = useProjectStore((state) => state.layers);
   const selectedId = useProjectStore((state) => state.selectedId);
 
   useEffect(() => {
@@ -16,9 +17,10 @@ export default function SceneSync() {
     const viewer = getViewer();
     if (!viewer) return;
 
-    syncModels(viewer, models, selectedId);
-    syncGeometries(viewer, geometries, selectedId);
-  }, [viewerReady, models, geometries, selectedId]);
+    const modelLayer = layers.find((layer) => layer.type === "models");
+    syncModels(viewer, models, selectedId, modelLayer);
+    syncGeometries(viewer, geometries, layers, selectedId);
+  }, [viewerReady, models, geometries, layers, selectedId]);
 
   return null;
 }

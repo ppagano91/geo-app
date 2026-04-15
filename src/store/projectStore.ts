@@ -6,6 +6,7 @@ import type {
   GeometryKind,
   ProjectState,
 } from "../types/geometry";
+import type { Layer, LayerType } from "../types/layers";
 import type { Model3D } from "../types/project";
 import { createId } from "../utils/id";
 
@@ -13,6 +14,8 @@ type ProjectStore = {
   viewerReady: boolean;
   models: Model3D[];
   geometries: GeometryBase[];
+  layers: Layer[];
+  activeLayerId: string | null;
   selectedId: string | null;
   drawMode: DrawMode;
   polygonExtrudedHeight: number | null;
@@ -28,6 +31,10 @@ type ProjectStore = {
     positionsDegrees: GeometryBase["positionsDegrees"],
     style?: GeometryBase["style"],
   ) => void;
+  updateLayer: (id: string, updates: Partial<Layer>) => void;
+  moveLayer: (id: string, direction: "up" | "down") => void;
+  addLayer: (type: LayerType, name?: string) => void;
+  setActiveLayerId: (id: string | null) => void;
   updateGeometry: (id: string, updates: Partial<GeometryBase>) => void;
   deleteGeometry: (id: string) => void;
   clearGeometries: () => void;
@@ -40,6 +47,29 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   viewerReady: false,
   models: [],
   geometries: [],
+  layers: [
+    {
+      id: "layer-draw",
+      name: "Draw",
+      type: "draw",
+      visible: true,
+      opacity: 1,
+      color: "#ff9900",
+      lineWidth: 3,
+      zIndex: 0,
+    },
+    {
+      id: "layer-models",
+      name: "Models",
+      type: "models",
+      visible: true,
+      opacity: 1,
+      color: "#ffffff",
+      lineWidth: 2,
+      zIndex: 1,
+    },
+  ],
+  activeLayerId: "layer-draw",
   selectedId: null,
   drawMode: "none",
   polygonExtrudedHeight: null,
@@ -64,6 +94,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     })),
   addGeometry: (kind, positionsDegrees, style) =>
     set((state) => {
+      const layerId =
+        state.activeLayerId ||
+        state.layers.find((layer) => layer.type === "draw")?.id ||
+        "layer-draw";
       const nextIndex =
         state.geometries.filter((item) => item.kind === kind).length + 1;
       const name = `${kind[0].toUpperCase()}${kind.slice(1)} ${nextIndex}`;
@@ -72,11 +106,52 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         kind,
         name,
         createdAt: Date.now(),
+        layerId,
+        visible: true,
         positionsDegrees,
         style,
       };
       return { geometries: [...state.geometries, geometry] };
     }),
+  addLayer: (type, name) =>
+    set((state) => {
+      const nextIndex =
+        state.layers.filter((layer) => layer.type === type).length + 1;
+      const layer: Layer = {
+        id: createId("layer"),
+        name: name ?? `${type[0].toUpperCase()}${type.slice(1)} ${nextIndex}`,
+        type,
+        visible: true,
+        opacity: 1,
+        color: "#ff9900",
+        lineWidth: 3,
+        zIndex: state.layers.length,
+      };
+      return { layers: [...state.layers, layer] };
+    }),
+  updateLayer: (id, updates) =>
+    set((state) => ({
+      layers: state.layers.map((layer) =>
+        layer.id === id ? { ...layer, ...updates } : layer,
+      ),
+    })),
+  moveLayer: (id, direction) =>
+    set((state) => {
+      const index = state.layers.findIndex((layer) => layer.id === id);
+      if (index < 0) return state;
+      const nextIndex = direction === "up" ? index - 1 : index + 1;
+      if (nextIndex < 0 || nextIndex >= state.layers.length) return state;
+      const nextLayers = [...state.layers];
+      const [moved] = nextLayers.splice(index, 1);
+      nextLayers.splice(nextIndex, 0, moved);
+      return {
+        layers: nextLayers.map((layer, idx) => ({
+          ...layer,
+          zIndex: idx,
+        })),
+      };
+    }),
+  setActiveLayerId: (id) => set({ activeLayerId: id }),
   updateGeometry: (id, updates) =>
     set((state) => ({
       geometries: state.geometries.map((geometry) =>
@@ -92,18 +167,60 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   getProjectState: () => ({
     geometries: get().geometries,
     selectedId: get().selectedId,
+    layers: get().layers,
+    activeLayerId: get().activeLayerId,
   }),
   replaceProject: (project) =>
     set(() => {
-      const geometries = project.geometries ?? [];
+      const rawGeometries = project.geometries ?? [];
+      const layers =
+        project.layers && project.layers.length
+          ? project.layers
+          : [
+              {
+                id: "layer-draw",
+                name: "Draw",
+                type: "draw",
+                visible: true,
+                opacity: 1,
+                color: "#ff9900",
+                lineWidth: 3,
+                zIndex: 0,
+              },
+              {
+                id: "layer-models",
+                name: "Models",
+                type: "models",
+                visible: true,
+                opacity: 1,
+                color: "#ffffff",
+                lineWidth: 2,
+                zIndex: 1,
+              },
+            ];
+      const geometries = rawGeometries.map((geometry) => ({
+        ...geometry,
+        layerId:
+          geometry.layerId ??
+          layers.find((layer) => layer.type === "draw")?.id ??
+          "layer-draw",
+        visible: geometry.visible ?? true,
+      }));
       const geometryIds = new Set(geometries.map((item) => item.id));
       const selectedId =
         project.selectedId && geometryIds.has(project.selectedId)
           ? project.selectedId
           : null;
+      const activeLayerId =
+        project.activeLayerId &&
+        layers.some((layer) => layer.id === project.activeLayerId)
+          ? project.activeLayerId
+          : layers.find((layer) => layer.type === "draw")?.id ?? null;
       return {
         geometries,
         selectedId,
+        layers,
+        activeLayerId,
         drawMode: "none",
       };
     }),

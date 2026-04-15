@@ -1,10 +1,13 @@
 import './App.css'
-import DrawController from './components/DrawController'
-import Inspector from './components/Inspector'
-import SceneList from './components/SceneList'
-import SceneSync from './components/SceneSync'
-import Toolbar from './components/Toolbar'
-import ViewerPanel from './components/ViewerPanel'
+import BasemapController from "./components/BasemapController";
+import BasemapSelector from "./components/BasemapSelector";
+import DrawController from "./components/DrawController";
+import Inspector from "./components/Inspector";
+import LayerPanel from "./components/LayerPanel";
+import PrecisionPanel from "./components/PrecisionPanel";
+import SceneSync from "./components/SceneSync";
+import Toolbar from "./components/Toolbar";
+import ViewerPanel from "./components/ViewerPanel";
 
 function App() {
   return (
@@ -12,6 +15,7 @@ function App() {
       <div className="viewer-area">
         <ViewerPanel />
         <SceneSync />
+        <BasemapController />
         <DrawController />
       </div>
       <aside className="sidebar">
@@ -22,7 +26,9 @@ function App() {
             for subsurface.
           </p>
           <Toolbar />
-          <SceneList />
+          <BasemapSelector />
+          <PrecisionPanel />
+          <LayerPanel />
           <Inspector />
         </div>
       </aside>

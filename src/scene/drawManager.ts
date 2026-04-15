@@ -1,6 +1,14 @@
 import * as Cesium from "cesium";
 
-import type { DrawMode, GeometryKind, PositionDegrees } from "../types/geometry";
+import type {
+  DrawMode,
+  GeometryBase,
+  GeometryKind,
+  PositionDegrees,
+} from "../types/geometry";
+import type { Layer } from "../types/layers";
+import { computeOffsetPosition } from "./precisionTools";
+import { getSnappedPosition } from "./snapManager";
 
 type DrawCallbacks = {
   onGeometry: (
@@ -18,7 +26,14 @@ let fixedPositions: PositionDegrees[] = [];
 let floatingPosition: PositionDegrees | null = null;
 let previewLine: Cesium.Entity | null = null;
 let previewPolygon: Cesium.Entity | null = null;
+let snapIndicator: Cesium.Entity | null = null;
 let callbacks: DrawCallbacks | null = null;
+let snapEnabled = false;
+let snapThresholdPx = 12;
+let snapScope: "layer" | "all" = "all";
+let snapGeometries: GeometryBase[] = [];
+let snapLayers: Layer[] = [];
+let activeLayerId: string | null = null;
 
 function toPreviewPositions(): PositionDegrees[] {
   if (!floatingPosition) return fixedPositions;
@@ -40,8 +55,12 @@ function resetDrawing() {
   if (previewPolygon?.entityCollection) {
     previewPolygon.entityCollection.remove(previewPolygon);
   }
+  if (snapIndicator?.entityCollection) {
+    snapIndicator.entityCollection.remove(snapIndicator);
+  }
   previewLine = null;
   previewPolygon = null;
+  snapIndicator = null;
 }
 
 export function pickWorldPosition(
@@ -76,6 +95,58 @@ export function pickWorldPosition(
     lat: Cesium.Math.toDegrees(cartographic.latitude),
     height: cartographic.height,
   };
+}
+
+function setSnapIndicator(viewer: Cesium.Viewer, position: PositionDegrees | null) {
+  if (!position) {
+    if (snapIndicator) {
+      snapIndicator.show = false;
+    }
+    return;
+  }
+  if (!snapIndicator) {
+    snapIndicator = viewer.entities.add({
+      point: {
+        pixelSize: 8,
+        color: Cesium.Color.LIME,
+        outlineColor: Cesium.Color.BLACK,
+        outlineWidth: 1,
+        disableDepthTestDistance: Number.POSITIVE_INFINITY,
+      },
+    });
+  }
+  snapIndicator.show = true;
+  snapIndicator.position = Cesium.Cartesian3.fromDegrees(
+    position.lon,
+    position.lat,
+    position.height,
+  );
+}
+
+function getEffectivePosition(
+  viewer: Cesium.Viewer,
+  screenPosition: Cesium.Cartesian2 | undefined,
+): PositionDegrees | null {
+  if (!screenPosition) return null;
+  let snapped: PositionDegrees | null = null;
+  if (snapEnabled) {
+    const snapResult = getSnappedPosition(
+      viewer,
+      screenPosition,
+      snapGeometries,
+      snapLayers,
+      activeLayerId,
+      snapScope,
+      snapThresholdPx,
+    );
+    snapped = snapResult?.position ?? null;
+  }
+  if (snapped) {
+    setSnapIndicator(viewer, snapped);
+    return snapped;
+  }
+  setSnapIndicator(viewer, null);
+  return pickWorldPosition(viewer, screenPosition);
 }
 
 function buildPreviewEntities(viewer: Cesium.Viewer) {
@@ -143,11 +214,25 @@ export function setupDrawHandlers(
   mode: DrawMode,
   drawCallbacks: DrawCallbacks,
   extrudedHeight: number | null,
+  options?: {
+    snapEnabled?: boolean;
+    snapThresholdPx?: number;
+    snapScope?: "layer" | "all";
+    geometries?: GeometryBase[];
+    layers?: Layer[];
+    activeLayerId?: string | null;
+  },
 ) {
   destroyDrawHandlers();
   callbacks = drawCallbacks;
   activeMode = mode;
   activeExtrudedHeight = extrudedHeight;
+  snapEnabled = Boolean(options?.snapEnabled);
+  snapThresholdPx = options?.snapThresholdPx ?? 12;
+  snapScope = options?.snapScope ?? "all";
+  snapGeometries = options?.geometries ?? [];
+  snapLayers = options?.layers ?? [];
+  activeLayerId = options?.activeLayerId ?? null;
   if (activeMode === "none") return;
 
   handler = new Cesium.ScreenSpaceEventHandler(viewer.scene.canvas);
@@ -155,7 +240,7 @@ export function setupDrawHandlers(
   handler.setInputAction(
     (movement: Cesium.ScreenSpaceEventHandler.PositionedEvent) => {
       if (activeMode === "none") return;
-      const position = pickWorldPosition(viewer, movement.position);
+      const position = getEffectivePosition(viewer, movement.position);
       if (!position) return;
 
       if (activeMode === "point") {
@@ -175,7 +260,7 @@ export function setupDrawHandlers(
     (movement: Cesium.ScreenSpaceEventHandler.MotionEvent) => {
       if (activeMode === "none") return;
       if (!fixedPositions.length) return;
-      const position = pickWorldPosition(viewer, movement.endPosition);
+      const position = getEffectivePosition(viewer, movement.endPosition);
       if (!position) return;
       floatingPosition = position;
     },
@@ -192,6 +277,24 @@ export function setupDrawHandlers(
 
 export function finishDrawing() {
   completeDrawing();
+}
+
+export function applyNumericPoint(
+  viewer: Cesium.Viewer,
+  distanceMeters: number,
+  headingDegrees: number,
+  heightMeters?: number,
+) {
+  if (!fixedPositions.length) return;
+  const origin = fixedPositions[fixedPositions.length - 1];
+  const next = computeOffsetPosition(origin, {
+    distanceMeters,
+    headingDegrees,
+    heightMeters,
+  });
+  buildPreviewEntities(viewer);
+  fixedPositions = [...fixedPositions, next];
+  floatingPosition = next;
 }
 
 export function destroyDrawHandlers() {

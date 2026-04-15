@@ -1,5 +1,6 @@
 import * as Cesium from "cesium";
 import { type Model3D } from "../types/project";
+import type { Layer } from "../types/layers";
 import { geoToCartesian } from "../utils/geo";
 
 const modelEntities = new Map<string, Cesium.Entity>();
@@ -18,8 +19,10 @@ export function syncModels(
   viewer: Cesium.Viewer,
   models: Model3D[],
   selectedId: string | null,
+  layer?: Layer,
 ) {
   const incomingIds = new Set(models.map((model) => model.id));
+  const visible = layer?.visible ?? true;
 
   for (const model of models) {
     const existing = modelEntities.get(model.id);
@@ -29,6 +32,7 @@ export function syncModels(
       const entity = viewer.entities.add({
         id: model.id,
         name: model.name,
+        show: visible,
         position,
         orientation,
         model: {
@@ -43,6 +47,7 @@ export function syncModels(
       modelEntities.set(model.id, entity);
     } else {
       existing.name = model.name;
+      existing.show = visible;
       existing.position = position;
       existing.orientation = orientation;
       if (existing.model) {
