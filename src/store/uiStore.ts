@@ -4,6 +4,7 @@ export type BasemapType = "bing-aerial" | "osm" | "esri-world" | "none";
 
 type UiStore = {
   basemapType: BasemapType;
+  precisionPanelOpen: boolean;
   snapEnabled: boolean;
   snapThresholdPx: number;
   snapScope: "layer" | "all";
@@ -12,6 +13,8 @@ type UiStore = {
   numericHeading: number;
   numericHeight: number;
   setBasemapType: (type: BasemapType) => void;
+  togglePrecisionPanel: () => void;
+  setPrecisionPanelOpen: (open: boolean) => void;
   setSnapEnabled: (enabled: boolean) => void;
   setSnapThresholdPx: (value: number) => void;
   setSnapScope: (scope: "layer" | "all") => void;
@@ -23,6 +26,7 @@ type UiStore = {
 
 export const useUiStore = create<UiStore>((set) => ({
   basemapType: "osm",
+  precisionPanelOpen: false,
   snapEnabled: true,
   snapThresholdPx: 12,
   snapScope: "all",
@@ -31,6 +35,9 @@ export const useUiStore = create<UiStore>((set) => ({
   numericHeading: 0,
   numericHeight: 0,
   setBasemapType: (type) => set({ basemapType: type }),
+  togglePrecisionPanel: () =>
+    set((state) => ({ precisionPanelOpen: !state.precisionPanelOpen })),
+  setPrecisionPanelOpen: (open) => set({ precisionPanelOpen: open }),
   setSnapEnabled: (enabled) => set({ snapEnabled: enabled }),
   setSnapThresholdPx: (value) =>
     set({ snapThresholdPx: Number.isFinite(value) ? value : 12 }),

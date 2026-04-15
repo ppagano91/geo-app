@@ -26,7 +26,6 @@ function buildProvider(type: BasemapType): Cesium.ImageryProvider | null {
       });
     }
     return new Cesium.BingMapsImageryProvider({
-      url: "https://dev.virtualearth.net",
       key,
       mapStyle: Cesium.BingMapsStyle.AERIAL,
     });

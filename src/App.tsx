@@ -1,12 +1,10 @@
 import './App.css'
 import BasemapController from "./components/BasemapController";
-import BasemapSelector from "./components/BasemapSelector";
 import DrawController from "./components/DrawController";
-import Inspector from "./components/Inspector";
-import LayerPanel from "./components/LayerPanel";
-import PrecisionPanel from "./components/PrecisionPanel";
+import BasemapControl from "./components/map-controls/BasemapControl";
+import MapToolbar from "./components/map-controls/MapToolbar";
 import SceneSync from "./components/SceneSync";
-import Toolbar from "./components/Toolbar";
+import Sidebar from "./components/sidebar/Sidebar";
 import ViewerPanel from "./components/ViewerPanel";
 
 function App() {
@@ -17,20 +15,11 @@ function App() {
         <SceneSync />
         <BasemapController />
         <DrawController />
+        <BasemapControl />
+        <MapToolbar />
       </div>
       <aside className="sidebar">
-        <div className="panel">
-          <h2>GeoApp MVP</h2>
-          <p className="subtitle">
-            Double click or Finish to complete lines/polygons. Use negative heights
-            for subsurface.
-          </p>
-          <Toolbar />
-          <BasemapSelector />
-          <PrecisionPanel />
-          <LayerPanel />
-          <Inspector />
-        </div>
+        <Sidebar />
       </aside>
     </div>
   )

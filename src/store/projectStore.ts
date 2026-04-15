@@ -173,31 +173,32 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   replaceProject: (project) =>
     set(() => {
       const rawGeometries = project.geometries ?? [];
-      const layers =
+      const fallbackLayers: Layer[] = [
+        {
+          id: "layer-draw",
+          name: "Draw",
+          type: "draw",
+          visible: true,
+          opacity: 1,
+          color: "#ff9900",
+          lineWidth: 3,
+          zIndex: 0,
+        },
+        {
+          id: "layer-models",
+          name: "Models",
+          type: "models",
+          visible: true,
+          opacity: 1,
+          color: "#ffffff",
+          lineWidth: 2,
+          zIndex: 1,
+        },
+      ];
+      const layers: Layer[] =
         project.layers && project.layers.length
           ? project.layers
-          : [
-              {
-                id: "layer-draw",
-                name: "Draw",
-                type: "draw",
-                visible: true,
-                opacity: 1,
-                color: "#ff9900",
-                lineWidth: 3,
-                zIndex: 0,
-              },
-              {
-                id: "layer-models",
-                name: "Models",
-                type: "models",
-                visible: true,
-                opacity: 1,
-                color: "#ffffff",
-                lineWidth: 2,
-                zIndex: 1,
-              },
-            ];
+          : fallbackLayers;
       const geometries = rawGeometries.map((geometry) => ({
         ...geometry,
         layerId:

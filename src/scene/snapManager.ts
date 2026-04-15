@@ -17,7 +17,7 @@ function toScreen(
     position.lat,
     position.height,
   );
-  const screen = Cesium.SceneTransforms.wgs84ToWindowCoordinates(
+  const screen = Cesium.SceneTransforms.worldToWindowCoordinates(
     viewer.scene,
     cartesian,
   );

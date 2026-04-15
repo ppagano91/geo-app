@@ -29,7 +29,7 @@ export function syncGeometries(
     const isSelected = selectedId === geometry.id;
     const positions = geometry.positionsDegrees.map(geoToCartesian);
     const layer = layerById.get(geometry.layerId);
-    const visible = Boolean(layer?.visible) && geometry.visible;
+    const visible = (layer?.visible ?? true) && geometry.visible;
     const colorSource = geometry.styleOverride?.color ?? layer?.color ?? "#ff9900";
     const opacitySource =
       geometry.styleOverride?.opacity ?? layer?.opacity ?? 1;
@@ -62,15 +62,23 @@ export function syncGeometries(
         });
         geometryEntities.set(geometry.id, entity);
       } else {
-        existing.name = geometry.name ?? geometry.id;
-        existing.show = visible;
-        existing.position = position;
-        if (existing.point) {
-          existing.point.pixelSize = isSelected
+        const entity = existing as Cesium.Entity;
+        entity.name = geometry.name ?? geometry.id;
+        entity.show = visible;
+        (entity as unknown as { position: Cesium.Cartesian3 }).position =
+          position;
+        if (entity.point) {
+          (entity.point as unknown as { pixelSize: number }).pixelSize = isSelected
             ? pointSizeSource + 2
             : pointSizeSource;
-          existing.point.color = isSelected ? Cesium.Color.YELLOW : baseColor;
-          existing.point.heightReference = geometry.style?.clampToGround
+          (entity.point as unknown as { color: Cesium.Color }).color = isSelected
+            ? Cesium.Color.YELLOW
+            : baseColor;
+          (
+            entity.point as unknown as {
+              heightReference: Cesium.HeightReference;
+            }
+          ).heightReference = geometry.style?.clampToGround
             ? Cesium.HeightReference.CLAMP_TO_GROUND
             : Cesium.HeightReference.NONE;
         }
@@ -93,15 +101,32 @@ export function syncGeometries(
         });
         geometryEntities.set(geometry.id, entity);
       } else if (existing.polyline) {
-        existing.name = geometry.name ?? geometry.id;
-        existing.show = visible;
-        existing.polyline.positions = positions;
-        existing.polyline.width = isSelected
+        const entity = existing as Cesium.Entity;
+        entity.name = geometry.name ?? geometry.id;
+        entity.show = visible;
+        (
+          existing.polyline as unknown as {
+            positions: Cesium.Cartesian3[];
+          }
+        ).positions = positions;
+        (existing.polyline as unknown as { width: number }).width = isSelected
           ? lineWidthSource + 2
           : lineWidthSource;
-        existing.polyline.material = isSelected ? Cesium.Color.YELLOW : baseColor;
-        existing.polyline.clampToGround = Boolean(geometry.style?.clampToGround);
-        existing.polyline.zIndex = layer?.zIndex;
+        (
+          existing.polyline as unknown as {
+            material: Cesium.Color;
+          }
+        ).material = isSelected ? Cesium.Color.YELLOW : baseColor;
+        (
+          existing.polyline as unknown as {
+            clampToGround: boolean;
+          }
+        ).clampToGround = Boolean(geometry.style?.clampToGround);
+        (
+          existing.polyline as unknown as {
+            zIndex?: number;
+          }
+        ).zIndex = layer?.zIndex;
       }
     }
 
@@ -136,17 +161,54 @@ export function syncGeometries(
         });
         geometryEntities.set(geometry.id, entity);
       } else if (existing.polygon) {
-        existing.name = geometry.name ?? geometry.id;
+        const entity = existing as Cesium.Entity;
+        entity.name = geometry.name ?? geometry.id;
+        entity.show = visible;
+        (
+          existing.polygon as unknown as {
+            hierarchy: Cesium.PolygonHierarchy;
+          }
+        ).hierarchy = polygonDefinition.hierarchy;
+        (
+          existing.polygon as unknown as {
+            material: Cesium.Color;
+          }
+        ).material = polygonDefinition.material;
+        (existing.polygon as unknown as { outline: boolean }).outline = true;
+        (
+          existing.polygon as unknown as {
+            outlineColor: Cesium.Color;
+          }
+        ).outlineColor = polygonDefinition.outlineColor;
+        (
+          existing.polygon as unknown as {
+            perPositionHeight: boolean;
+          }
+        ).perPositionHeight = polygonDefinition.perPositionHeight;
+        (
+          existing.polygon as unknown as {
+            height?: number;
+          }
+        ).height = polygonDefinition.height;
+        (
+          existing.polygon as unknown as {
+            heightReference: Cesium.HeightReference;
+          }
+        ).heightReference = polygonDefinition.heightReference;
+        (
+          existing.polygon as unknown as {
+            extrudedHeight?: number;
+          }
+        ).extrudedHeight = polygonDefinition.extrudedHeight;
+        (
+          existing.polygon as unknown as {
+            zIndex?: number;
+          }
+        ).zIndex = polygonDefinition.zIndex;
+      }
+
+      if (existing) {
         existing.show = visible;
-        existing.polygon.hierarchy = polygonDefinition.hierarchy;
-        existing.polygon.material = polygonDefinition.material;
-        existing.polygon.outline = true;
-        existing.polygon.outlineColor = polygonDefinition.outlineColor;
-        existing.polygon.perPositionHeight = polygonDefinition.perPositionHeight;
-        existing.polygon.height = polygonDefinition.height;
-        existing.polygon.heightReference = polygonDefinition.heightReference;
-        existing.polygon.extrudedHeight = polygonDefinition.extrudedHeight;
-        existing.polygon.zIndex = polygonDefinition.zIndex;
       }
     }
   }

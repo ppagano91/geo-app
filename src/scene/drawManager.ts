@@ -35,6 +35,13 @@ let snapGeometries: GeometryBase[] = [];
 let snapLayers: Layer[] = [];
 let activeLayerId: string | null = null;
 
+function destroyHandlerOnly() {
+  if (handler) {
+    handler.destroy();
+    handler = null;
+  }
+}
+
 function toPreviewPositions(): PositionDegrees[] {
   if (!floatingPosition) return fixedPositions;
   return [...fixedPositions, floatingPosition];
@@ -116,7 +123,8 @@ function setSnapIndicator(viewer: Cesium.Viewer, position: PositionDegrees | nul
     });
   }
   snapIndicator.show = true;
-  snapIndicator.position = Cesium.Cartesian3.fromDegrees(
+  (snapIndicator as unknown as { position: Cesium.Cartesian3 }).position =
+    Cesium.Cartesian3.fromDegrees(
     position.lon,
     position.lat,
     position.height,
@@ -187,24 +195,29 @@ function buildPreviewEntities(viewer: Cesium.Viewer) {
 
 function completeDrawing() {
   if (activeMode === "line") {
-    if (fixedPositions.length >= 2) {
-      callbacks?.onGeometry("line", fixedPositions);
-    }
+    if (fixedPositions.length < 2) return;
+    callbacks?.onGeometry("line", fixedPositions);
     resetDrawing();
+    activeMode = "none";
+    activeExtrudedHeight = null;
+    destroyHandlerOnly();
     callbacks?.onFinish();
+    return;
   }
 
   if (activeMode === "polygon") {
-    if (fixedPositions.length >= 3) {
-      callbacks?.onGeometry(
-        "polygon",
-        fixedPositions,
-        activeExtrudedHeight !== null
-          ? { extrudedHeight: activeExtrudedHeight }
-          : undefined,
-      );
-    }
+    if (fixedPositions.length < 3) return;
+    callbacks?.onGeometry(
+      "polygon",
+      fixedPositions,
+      activeExtrudedHeight !== null
+        ? { extrudedHeight: activeExtrudedHeight }
+        : undefined,
+    );
     resetDrawing();
+    activeMode = "none";
+    activeExtrudedHeight = null;
+    destroyHandlerOnly();
     callbacks?.onFinish();
   }
 }
@@ -245,6 +258,10 @@ export function setupDrawHandlers(
 
       if (activeMode === "point") {
         callbacks?.onGeometry("point", [position]);
+        resetDrawing();
+        activeMode = "none";
+        activeExtrudedHeight = null;
+        destroyHandlerOnly();
         callbacks?.onFinish();
         return;
       }
@@ -298,10 +315,7 @@ export function applyNumericPoint(
 }
 
 export function destroyDrawHandlers() {
-  if (handler) {
-    handler.destroy();
-    handler = null;
-  }
+  destroyHandlerOnly();
   callbacks = null;
   activeMode = "none";
   activeExtrudedHeight = null;

@@ -3,6 +3,8 @@
   height: 100vh;
   width: 100vw;
   overflow: hidden;
+  color: #0f172a;
+  background: #f1f5f9;
 }
 
 .viewer-area {
@@ -19,7 +21,7 @@
 .sidebar {
   flex: 1;
   min-width: 320px;
-  max-width: 420px;
+  max-width: 440px;
   background: #f8fafc;
   border-left: 1px solid #e2e8f0;
   overflow: hidden;
@@ -27,11 +29,53 @@
 
 .panel {
   height: 100%;
-  padding: 16px;
-  overflow: auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+}
+
+.sidebar-header {
+  padding: 14px 14px 10px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.sidebar-header h2 {
+  margin: 0;
+}
+
+.sidebar-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+}
+
+.sidebar-tab {
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  padding: 7px 6px;
+}
+
+.sidebar-tab.active {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+  color: #ffffff;
+}
+
+.sidebar-body {
+  flex: 1;
+  overflow: auto;
+  padding: 12px;
+}
+
+.tab-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .subtitle {
@@ -43,11 +87,20 @@
 .panel-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  padding: 12px;
+  gap: 10px;
+  padding: 10px;
   border: 1px solid #e2e8f0;
-  border-radius: 10px;
+  border-radius: 9px;
   background: #ffffff;
+}
+
+.panel-section.compact {
+  gap: 8px;
+}
+
+.panel-section h3 {
+  margin: 0;
+  font-size: 0.95rem;
 }
 
 .button-row {
@@ -93,6 +146,13 @@
   align-items: center;
 }
 
+.scene-item strong {
+  max-width: 160px;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .scene-item.selected .link {
   font-weight: 600;
   color: #1d4ed8;
@@ -131,6 +191,48 @@
   color: #b91c1c;
 }
 
+.inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.layer-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px;
+}
+
+.layer-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+
+.layer-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tag {
+  font-size: 0.75rem;
+  color: #475569;
+}
+
 .position-list {
   display: flex;
   flex-direction: column;
@@ -148,4 +250,112 @@
   font-size: 0.8rem;
   margin-bottom: 6px;
   color: #475569;
+}
+
+.map-control {
+  position: absolute;
+  z-index: 20;
+}
+
+.basemap-control {
+  top: 12px;
+  right: 12px;
+}
+
+.map-control-button {
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  background: rgba(248, 250, 252, 0.95);
+  color: #0f172a;
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.map-control-menu {
+  margin-top: 6px;
+  background: rgba(255, 255, 255, 0.98);
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  overflow: hidden;
+  min-width: 200px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.2);
+}
+
+.map-control-menu-item {
+  width: 100%;
+  text-align: left;
+  border: none;
+  border-bottom: 1px solid #e2e8f0;
+  background: transparent;
+  padding: 8px 10px;
+}
+
+.map-control-menu-item:last-child {
+  border-bottom: none;
+}
+
+.map-control-menu-item.selected {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.map-toolbar {
+  top: 12px;
+  left: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(3px);
+}
+
+.map-toolbar-button {
+  min-width: 42px;
+  min-height: 32px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 8px;
+  font-size: 0.78rem;
+}
+
+.map-toolbar-button.active {
+  border-color: #1d4ed8;
+  background: #dbeafe;
+  color: #1e40af;
+  font-weight: 600;
+}
+
+.layer-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.layer-modal {
+  width: min(460px, 92vw);
+  background: #ffffff;
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.layer-modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.layer-modal-header h3 {
+  margin: 0;
 }

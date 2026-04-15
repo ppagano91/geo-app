@@ -46,13 +46,23 @@ export function syncModels(
       });
       modelEntities.set(model.id, entity);
     } else {
-      existing.name = model.name;
-      existing.show = visible;
-      existing.position = position;
-      existing.orientation = orientation;
+      const existingModel = existing as Cesium.Entity;
+      existingModel.name = model.name;
+      existingModel.show = visible;
+      (existingModel as unknown as { position: Cesium.Cartesian3 }).position =
+        position;
+      (
+        existingModel as unknown as {
+          orientation: Cesium.Quaternion;
+        }
+      ).orientation = orientation;
       if (existing.model) {
-        existing.model.scale = model.scale;
-        existing.model.silhouetteSize = selectedId === model.id ? 2 : 0;
+        (existing.model as unknown as { scale: number }).scale = model.scale;
+        (
+          existing.model as unknown as {
+            silhouetteSize: number;
+          }
+        ).silhouetteSize = selectedId === model.id ? 2 : 0;
       }
     }
   }
