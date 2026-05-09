@@ -69,9 +69,11 @@ export default function LayerPanel() {
                 Color
                 <input
                   type="color"
-                  value={layer.color}
+                  value={layer.style.color}
                   onChange={(event) =>
-                    updateLayer(layer.id, { color: event.target.value })
+                    updateLayer(layer.id, {
+                      style: { color: event.target.value },
+                    })
                   }
                 />
               </label>
@@ -82,10 +84,10 @@ export default function LayerPanel() {
                   min={0}
                   max={1}
                   step={0.05}
-                  value={layer.opacity}
+                  value={layer.style.opacity}
                   onChange={(event) =>
                     updateLayer(layer.id, {
-                      opacity: Number(event.target.value),
+                      style: { opacity: Number(event.target.value) },
                     })
                   }
                 />
@@ -96,10 +98,10 @@ export default function LayerPanel() {
                   type="number"
                   min={1}
                   max={10}
-                  value={layer.lineWidth}
+                  value={layer.style.lineWidth}
                   onChange={(event) =>
                     updateLayer(layer.id, {
-                      lineWidth: Number(event.target.value),
+                      style: { lineWidth: Number(event.target.value) },
                     })
                   }
                 />

@@ -30,11 +30,12 @@ export function syncGeometries(
     const positions = geometry.positionsDegrees.map(geoToCartesian);
     const layer = layerById.get(geometry.layerId);
     const visible = (layer?.visible ?? true) && geometry.visible;
-    const colorSource = geometry.styleOverride?.color ?? layer?.color ?? "#ff9900";
+    const colorSource =
+      geometry.styleOverride?.color ?? layer?.style.color ?? "#ff9900";
     const opacitySource =
-      geometry.styleOverride?.opacity ?? layer?.opacity ?? 1;
+      geometry.styleOverride?.opacity ?? layer?.style.opacity ?? 1;
     const lineWidthSource =
-      geometry.styleOverride?.lineWidth ?? layer?.lineWidth ?? 3;
+      geometry.styleOverride?.lineWidth ?? layer?.style.lineWidth ?? 3;
     const pointSizeSource =
       geometry.styleOverride?.pointSize ?? Math.max(6, lineWidthSource * 2);
     const baseColor = Cesium.Color.fromCssColorString(colorSource).withAlpha(
@@ -132,7 +133,12 @@ export function syncGeometries(
 
     if (geometry.kind === "polygon") {
       const { baseHeight } = getPolygonHeightInfo(geometry.positionsDegrees);
-      const heightDelta = geometry.style?.extrudedHeight;
+      const heightDelta =
+        typeof geometry.style?.extrudedHeight === "number"
+          ? geometry.style.extrudedHeight
+          : layer?.polygonStyle.extrusionEnabled
+            ? layer.polygonStyle.extrudedHeight
+            : undefined;
       const extrudedHeight =
         typeof heightDelta === "number" ? baseHeight + heightDelta : undefined;
       const clampToGround = Boolean(geometry.style?.clampToGround);

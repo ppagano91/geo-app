@@ -6,7 +6,13 @@ import type {
   GeometryKind,
   ProjectState,
 } from "../types/geometry";
-import type { Layer, LayerType } from "../types/layers";
+import type {
+  Layer,
+  LayerPolygonStyle,
+  LayerStyle,
+  LayerType,
+  LayerUpdates,
+} from "../types/layers";
 import type { Model3D } from "../types/project";
 import { createId } from "../utils/id";
 
@@ -31,7 +37,7 @@ type ProjectStore = {
     positionsDegrees: GeometryBase["positionsDegrees"],
     style?: GeometryBase["style"],
   ) => void;
-  updateLayer: (id: string, updates: Partial<Layer>) => void;
+  updateLayer: (id: string, updates: LayerUpdates) => void;
   moveLayer: (id: string, direction: "up" | "down") => void;
   addLayer: (type: LayerType, name?: string) => void;
   setActiveLayerId: (id: string | null) => void;
@@ -43,31 +49,98 @@ type ProjectStore = {
   clearSelectionIfMissing: () => void;
 };
 
+function createLayerStyle(type: LayerType): LayerStyle {
+  if (type === "models") {
+    return {
+      color: "#ffffff",
+      opacity: 1,
+      lineWidth: 2,
+    };
+  }
+
+  return {
+    color: "#ff9900",
+    opacity: 1,
+    lineWidth: 3,
+  };
+}
+
+function cloneLayerStyle(style?: Partial<LayerStyle>, type: LayerType = "draw"): LayerStyle {
+  const base = createLayerStyle(type);
+  return {
+    color: style?.color ?? base.color,
+    opacity: style?.opacity ?? base.opacity,
+    lineWidth: style?.lineWidth ?? base.lineWidth,
+  };
+}
+
+function createPolygonStyle(): LayerPolygonStyle {
+  return {
+    extrusionEnabled: false,
+    extrudedHeight: 60,
+  };
+}
+
+function clonePolygonStyle(style?: Partial<LayerPolygonStyle>): LayerPolygonStyle {
+  const base = createPolygonStyle();
+  return {
+    extrusionEnabled: style?.extrusionEnabled ?? base.extrusionEnabled,
+    extrudedHeight: style?.extrudedHeight ?? base.extrudedHeight,
+  };
+}
+
+function createLayerDefinition(
+  type: LayerType,
+  zIndex: number,
+  overrides?: Partial<Layer>,
+): Layer {
+  return {
+    id: overrides?.id ?? createId("layer"),
+    name: overrides?.name ?? `${type[0].toUpperCase()}${type.slice(1)} ${zIndex + 1}`,
+    type: overrides?.type ?? type,
+    visible: overrides?.visible ?? true,
+    zIndex,
+    style: cloneLayerStyle(overrides?.style, overrides?.type ?? type),
+    polygonStyle: clonePolygonStyle(overrides?.polygonStyle),
+  };
+}
+
+function normalizeLayer(rawLayer: Partial<Layer> & {
+  id: string;
+  type: LayerType;
+  name: string;
+  zIndex?: number;
+}): Layer {
+  const styleSource = rawLayer.style ?? {
+    color: (rawLayer as Layer & { color?: string }).color,
+    opacity: (rawLayer as Layer & { opacity?: number }).opacity,
+    lineWidth: (rawLayer as Layer & { lineWidth?: number }).lineWidth,
+  };
+
+  return {
+    id: rawLayer.id,
+    name: rawLayer.name,
+    type: rawLayer.type,
+    visible: rawLayer.visible ?? true,
+    zIndex: rawLayer.zIndex ?? 0,
+    style: cloneLayerStyle(styleSource, rawLayer.type),
+    polygonStyle: clonePolygonStyle(rawLayer.polygonStyle),
+  };
+}
+
 export const useProjectStore = create<ProjectStore>((set, get) => ({
   viewerReady: false,
   models: [],
   geometries: [],
   layers: [
-    {
+    createLayerDefinition("draw", 0, {
       id: "layer-draw",
       name: "Geometrias",
-      type: "draw",
-      visible: true,
-      opacity: 1,
-      color: "#ff9900",
-      lineWidth: 3,
-      zIndex: 0,
-    },
-    {
+    }),
+    createLayerDefinition("models", 1, {
       id: "layer-models",
       name: "Modelos 3D",
-      type: "models",
-      visible: true,
-      opacity: 1,
-      color: "#ffffff",
-      lineWidth: 2,
-      zIndex: 1,
-    },
+    }),
   ],
   activeLayerId: "layer-draw",
   selectedId: null,
@@ -112,7 +185,7 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
         layerId,
         visible: true,
         positionsDegrees,
-        style,
+        style: style ? { ...style } : undefined,
       };
       return { geometries: [...state.geometries, geometry] };
     }),
@@ -120,22 +193,26 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set((state) => {
       const nextIndex =
         state.layers.filter((layer) => layer.type === type).length + 1;
-      const layer: Layer = {
-        id: createId("layer"),
+      const layer = createLayerDefinition(type, state.layers.length, {
         name: name ?? `${type[0].toUpperCase()}${type.slice(1)} ${nextIndex}`,
-        type,
-        visible: true,
-        opacity: 1,
-        color: "#ff9900",
-        lineWidth: 3,
-        zIndex: state.layers.length,
-      };
+      });
       return { layers: [...state.layers, layer] };
     }),
   updateLayer: (id, updates) =>
     set((state) => ({
       layers: state.layers.map((layer) =>
-        layer.id === id ? { ...layer, ...updates } : layer,
+        layer.id === id
+          ? {
+              ...layer,
+              ...updates,
+              style: updates.style
+                ? { ...layer.style, ...updates.style }
+                : { ...layer.style },
+              polygonStyle: updates.polygonStyle
+                ? { ...layer.polygonStyle, ...updates.polygonStyle }
+                : { ...layer.polygonStyle },
+            }
+          : layer,
       ),
     })),
   moveLayer: (id, direction) =>
@@ -158,7 +235,22 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
   updateGeometry: (id, updates) =>
     set((state) => ({
       geometries: state.geometries.map((geometry) =>
-        geometry.id === id ? { ...geometry, ...updates } : geometry,
+        geometry.id === id
+          ? {
+              ...geometry,
+              ...updates,
+              style: updates.style
+                ? { ...geometry.style, ...updates.style }
+                : geometry.style
+                  ? { ...geometry.style }
+                  : undefined,
+              styleOverride: updates.styleOverride
+                ? { ...geometry.styleOverride, ...updates.styleOverride }
+                : geometry.styleOverride
+                  ? { ...geometry.styleOverride }
+                  : undefined,
+            }
+          : geometry,
       ),
     })),
   deleteGeometry: (id) =>
@@ -178,30 +270,23 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
     set(() => {
       const rawGeometries = project.geometries ?? [];
       const fallbackLayers: Layer[] = [
-        {
+        createLayerDefinition("draw", 0, {
           id: "layer-draw",
           name: "Geometrias",
-          type: "draw",
-          visible: true,
-          opacity: 1,
-          color: "#ff9900",
-          lineWidth: 3,
-          zIndex: 0,
-        },
-        {
+        }),
+        createLayerDefinition("models", 1, {
           id: "layer-models",
           name: "Modelos 3D",
-          type: "models",
-          visible: true,
-          opacity: 1,
-          color: "#ffffff",
-          lineWidth: 2,
-          zIndex: 1,
-        },
+        }),
       ];
       const layers: Layer[] =
         project.layers && project.layers.length
-          ? project.layers
+          ? project.layers.map((layer, index) =>
+              normalizeLayer({
+                ...layer,
+                zIndex: layer.zIndex ?? index,
+              }),
+            )
           : fallbackLayers;
       const geometries = rawGeometries.map((geometry) => ({
         ...geometry,
@@ -210,6 +295,10 @@ export const useProjectStore = create<ProjectStore>((set, get) => ({
           layers.find((layer) => layer.type === "draw")?.id ??
           "layer-draw",
         visible: geometry.visible ?? true,
+        style: geometry.style ? { ...geometry.style } : undefined,
+        styleOverride: geometry.styleOverride
+          ? { ...geometry.styleOverride }
+          : undefined,
       }));
       const models = (project.models ?? []).map((model) => ({
         ...model,

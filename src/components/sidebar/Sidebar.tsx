@@ -25,16 +25,21 @@ export default function Sidebar() {
             <LayersIcon size={18} />
           </span>
           <div>
-            <h2>GeoApp</h2>
+            <h2>Geo Viewer</h2>
             <p className="subtitle">
               BaseLayerPicker nativo, herramientas GIS y capas organizadas.
             </p>
           </div>
         </div>
         <div className="sidebar-status">
-          <span className="status-pill">Modo: {drawMode === "none" ? "idle" : drawMode}</span>
           <span className="status-pill">
-            Extrusion: {polygonExtrudedHeight === null ? "off" : `${polygonExtrudedHeight} m`}
+            Modo: {drawMode === "none" ? "idle" : drawMode}
+          </span>
+          <span className="status-pill">
+            Extrusion:{" "}
+            {polygonExtrudedHeight === null
+              ? "off"
+              : `${polygonExtrudedHeight} m`}
           </span>
         </div>
       </div>

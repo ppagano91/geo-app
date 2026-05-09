@@ -59,8 +59,7 @@ export default function LayersTab() {
           const layerGeometries = geometries.filter(
             (geometry) => geometry.layerId === layer.id,
           );
-          const layerModels =
-            layer.type === "models" ? models : [];
+          const layerModels = layer.type === "models" ? models : [];
           return (
             <div key={layer.id} className="layer-block">
               <div className="layer-header">
@@ -79,9 +78,9 @@ export default function LayersTab() {
                     </span>
                     <span>
                       {layer.name}
-                      {activeLayerId === layer.id ? (
+                      {/* {activeLayerId === layer.id ? (
                         <span className="tag active-tag">Activa</span>
-                      ) : null}
+                      ) : null} */}
                     </span>
                   </button>
                   <span className="layer-meta">
@@ -151,7 +150,9 @@ export default function LayersTab() {
                               )}
                             </span>
                             <span className="feature-copy">
-                              <span>{geometry.name ?? geometry.id.slice(0, 6)}</span>
+                              <span>
+                                {geometry.name ?? geometry.id.slice(0, 6)}
+                              </span>
                               <span className="tag">{geometry.kind}</span>
                             </span>
                           </button>
